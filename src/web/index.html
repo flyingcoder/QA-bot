@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Bot — URL Tester</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #2c3e50;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(135deg, #1a5276, #2980b9);
+    color: #fff;
+    padding: 32px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.6em; margin-bottom: 6px; }
+  header p { font-size: 0.85em; opacity: 0.75; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 32px 20px; }
+
+  /* ── URL Input Form ── */
+  .input-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    margin-bottom: 24px;
+  }
+  .input-card label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9em;
+    margin-bottom: 8px;
+    color: #34495e;
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+  }
+  .input-row input {
+    flex: 1;
+    padding: 12px 16px;
+    border: 2px solid #dce1e8;
+    border-radius: 8px;
+    font-size: 1em;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-row input:focus { border-color: #2980b9; }
+  .input-row button {
+    padding: 12px 28px;
+    background: #2980b9;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+  .input-row button:hover { background: #1a6da0; }
+  .input-row button:disabled {
+    background: #95a5a6;
+    cursor: not-allowed;
+  }
+
+  /* ── File Input ── */
+  .file-section {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #ecf0f1;
+  }
+  .file-section label .optional {
+    font-weight: 400;
+    color: #95a5a6;
+    font-size: 0.85em;
+  }
+  .file-hint {
+    font-size: 0.8em;
+    color: #7f8c8d;
+    margin-bottom: 10px;
+  }
+  .file-input-wrapper {
+    position: relative;
+  }
+  .file-input-wrapper input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .file-display {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 2px dashed #dce1e8;
+    border-radius: 8px;
+    background: #fafbfc;
+    transition: border-color 0.2s, background 0.2s;
+    cursor: pointer;
+  }
+  .file-display:hover,
+  .file-input-wrapper.dragover .file-display {
+    border-color: #2980b9;
+    background: #eaf2f8;
+  }
+  .file-display.has-file {
+    border-style: solid;
+    border-color: #27ae60;
+    background: #eafaf1;
+  }
+  .file-icon { font-size: 1.3em; }
+  .file-text {
+    flex: 1;
+    font-size: 0.88em;
+    color: #7f8c8d;
+  }
+  .file-display.has-file .file-text {
+    color: #2c3e50;
+    font-weight: 500;
+  }
+  .file-clear {
+    display: none;
+    background: none;
+    border: none;
+    font-size: 1.3em;
+    color: #95a5a6;
+    cursor: pointer;
+    padding: 0 4px;
+    z-index: 3;
+    position: relative;
+  }
+  .file-clear:hover { color: #e74c3c; }
+  .file-display.has-file .file-clear { display: block; }
+
+  /* ── Loading State ── */
+  .loading {
+    text-align: center;
+    padding: 40px;
+    display: none;
+  }
+  .loading.active { display: block; }
+  .spinner {
+    width: 40px; height: 40px;
+    border: 4px solid #e0e0e0;
+    border-top-color: #2980b9;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { color: #7f8c8d; font-size: 0.9em; }
+
+  /* ── Results ── */
+  #results { display: none; }
+  #results.active { display: block; }
+
+  .summary-cards {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 18px 20px;
+    flex: 1;
+    min-width: 90px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+    text-align: center;
+  }
+  .stat-card .num { font-size: 2em; font-weight: 700; }
+  .stat-card .label { font-size: 0.72em; color: #888; margin-top: 3px; text-transform: uppercase; letter-spacing: .04em; }
+  .pass { color: #27ae60; }
+  .fail { color: #e74c3c; }
+  .warn { color: #f39c12; }
+  .info { color: #3498db; }
+
+  .status-banner {
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.95em;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .status-pass { background: #d5f5e3; color: #1e8449; }
+  .status-warn { background: #fef5e7; color: #b7950b; }
+  .status-fail { background: #fadbd8; color: #922b21; }
+
+  .category-card {
+    background: #fff;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .cat-header {
+    font-weight: 700;
+    font-size: 0.95em;
+    color: #2c3e50;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #ecf0f1;
+  }
+  .issue-row {
+    display: flex;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f5f5f5;
+    align-items: flex-start;
+  }
+  .issue-row:last-child { border-bottom: none; }
+  .issue-severity {
+    font-weight: 700;
+    text-transform: uppercase;
+    min-width: 60px;
+    font-size: 0.75em;
+    padding-top: 2px;
+  }
+  .issue-message { font-size: 0.85em; color: #333; word-break: break-word; }
+  .no-issues { color: #27ae60; font-size: 0.9em; padding: 8px 0; }
+
+  /* ── Screenshot ── */
+  .screenshot-card {
+    background: #fff;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .screenshot-card img {
+    max-width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  /* ── Error ── */
+  .error-msg {
+    background: #fadbd8;
+    color: #922b21;
+    padding: 16px 20px;
+    border-radius: 10px;
+    font-size: 0.9em;
+    display: none;
+  }
+  .error-msg.active { display: block; }
+
+  .tested-url {
+    font-size: 0.82em;
+    color: #7f8c8d;
+    margin-bottom: 16px;
+    word-break: break-all;
+  }
+  .tested-url a { color: #2980b9; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>QA Bot</h1>
+  <p>Enter a URL to run automated quality checks</p>
+</header>
+
+<div class="container">
+  <!-- URL Input -->
+  <div class="input-card">
+    <label for="url-input">Page URL</label>
+    <div class="input-row">
+      <input type="url" id="url-input" placeholder="https://example.com/page/" autocomplete="url" required>
+      <button id="test-btn" onclick="runTest()">Run QA</button>
+    </div>
+
+    <div class="file-section">
+      <label for="docx-input">Content File <span class="optional">(optional)</span></label>
+      <p class="file-hint">Upload a .docx file to compare its content against the live page</p>
+      <div class="file-input-wrapper">
+        <input type="file" id="docx-input" accept=".docx" />
+        <div class="file-display" id="file-display">
+          <span class="file-icon">&#128196;</span>
+          <span class="file-text" id="file-text">Choose a .docx file or drag it here</span>
+          <button class="file-clear" id="file-clear" type="button" title="Remove file">&times;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Running QA checks&hellip; this may take a minute.</p>
+  </div>
+
+  <!-- Error -->
+  <div class="error-msg" id="error-msg"></div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="tested-url" id="tested-url"></div>
+    <div id="status-banner" class="status-banner"></div>
+
+    <div class="summary-cards" id="summary-cards"></div>
+
+    <div id="docx-summary"></div>
+
+    <div id="issues-container"></div>
+
+    <div id="screenshot-container"></div>
+  </div>
+</div>
+
+<script>
+  const urlInput    = document.getElementById('url-input');
+  const testBtn     = document.getElementById('test-btn');
+  const loading     = document.getElementById('loading');
+  const errorMsg    = document.getElementById('error-msg');
+  const resultsEl   = document.getElementById('results');
+  const docxInput   = document.getElementById('docx-input');
+  const fileDisplay = document.getElementById('file-display');
+  const fileText    = document.getElementById('file-text');
+  const fileClear   = document.getElementById('file-clear');
+  const fileWrapper = document.querySelector('.file-input-wrapper');
+
+  // ── File input handling ──
+  docxInput.addEventListener('change', () => {
+    updateFileDisplay();
+  });
+
+  fileClear.addEventListener('click', (e) => {
+    e.stopPropagation();
+    docxInput.value = '';
+    updateFileDisplay();
+  });
+
+  // Drag and drop
+  fileWrapper.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    fileWrapper.classList.add('dragover');
+  });
+  fileWrapper.addEventListener('dragleave', () => {
+    fileWrapper.classList.remove('dragover');
+  });
+  fileWrapper.addEventListener('drop', (e) => {
+    e.preventDefault();
+    fileWrapper.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.name.endsWith('.docx')) {
+      docxInput.files = e.dataTransfer.files;
+      updateFileDisplay();
+    }
+  });
+
+  function updateFileDisplay() {
+    const file = docxInput.files[0];
+    if (file) {
+      fileText.textContent = file.name;
+      fileDisplay.classList.add('has-file');
+    } else {
+      fileText.textContent = 'Choose a .docx file or drag it here';
+      fileDisplay.classList.remove('has-file');
+    }
+  }
+
+  // Allow pressing Enter to submit
+  urlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runTest();
+  });
+
+  async function runTest() {
+    const url = urlInput.value.trim();
+    if (!url) { urlInput.focus(); return; }
+
+    // Validate URL
+    try { new URL(url); } catch {
+      showError('Please enter a valid URL (e.g., https://example.com/page/)');
+      return;
+    }
+
+    // Reset UI
+    hideError();
+    resultsEl.classList.remove('active');
+    loading.classList.add('active');
+    testBtn.disabled = true;
+    testBtn.textContent = 'Testing\u2026';
+
+    try {
+      let fetchOpts;
+      const docxFile = docxInput.files[0];
+
+      if (docxFile) {
+        // Send as multipart form data with the file
+        const formData = new FormData();
+        formData.append('url', url);
+        formData.append('docx', docxFile);
+        fetchOpts = { method: 'POST', body: formData };
+      } else {
+        // Send as JSON (no file)
+        fetchOpts = {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        };
+      }
+
+      const res = await fetch('/api/test', fetchOpts);
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Something went wrong');
+        return;
+      }
+
+      renderResults(data);
+    } catch (err) {
+      showError('Failed to connect to the server: ' + err.message);
+    } finally {
+      loading.classList.remove('active');
+      testBtn.disabled = false;
+      testBtn.textContent = 'Run QA';
+    }
+  }
+
+  function renderResults(data) {
+    // Tested URL
+    document.getElementById('tested-url').innerHTML =
+      `Tested: <a href="${esc(data.url)}" target="_blank">${esc(data.url)}</a> &mdash; ${new Date(data.timestamp).toLocaleString()}`;
+
+    // Status banner
+    const banner = document.getElementById('status-banner');
+    const statusText = { pass: 'All Checks Passed', warn: 'Passed with Warnings', fail: 'Issues Found' };
+    banner.textContent = statusText[data.overallStatus] || data.overallStatus;
+    banner.className = 'status-banner status-' + data.overallStatus;
+
+    // Summary cards
+    const errors   = data.issues.filter((i) => i.severity === 'error').length;
+    const warnings = data.issues.filter((i) => i.severity === 'warning').length;
+    const infos    = data.issues.filter((i) => i.severity === 'info').length;
+
+    document.getElementById('summary-cards').innerHTML = `
+      <div class="stat-card"><div class="num fail">${errors}</div><div class="label">Errors</div></div>
+      <div class="stat-card"><div class="num warn">${warnings}</div><div class="label">Warnings</div></div>
+      <div class="stat-card"><div class="num info">${infos}</div><div class="label">Info</div></div>
+    `;
+
+    // Group issues by category
+    const categories = {};
+    for (const issue of data.issues) {
+      const cat = issue.category || 'general';
+      if (!categories[cat]) categories[cat] = [];
+      categories[cat].push(issue);
+    }
+
+    const catLabels = {
+      content: 'Content', images: 'Images', links: 'Links',
+      layout: 'Layout', resources: 'Resources', http: 'HTTP', navigation: 'Navigation',
+      docx: 'Docx Parsing', 'docx-content': 'Docx Content Match', 'docx-links': 'Docx Link Checks',
+    };
+    const catIcons = {
+      content: '\uD83D\uDCDD', images: '\uD83D\uDDBC\uFE0F', links: '\uD83D\uDD17',
+      layout: '\uD83D\uDCCF', resources: '\uD83D\uDCE6', http: '\uD83C\uDF10', navigation: '\uD83D\uDEA7',
+      docx: '\uD83D\uDCC4', 'docx-content': '\uD83D\uDCC4', 'docx-links': '\uD83D\uDD17',
+    };
+
+    const container = document.getElementById('issues-container');
+    if (Object.keys(categories).length === 0) {
+      container.innerHTML = '<div class="category-card"><div class="no-issues">No issues found!</div></div>';
+    } else {
+      container.innerHTML = Object.entries(categories).map(([cat, items]) => {
+        const label = catLabels[cat] || cat;
+        const icon  = catIcons[cat] || '\uD83D\uDCCB';
+
+        const rows = items.map((issue) => {
+          const colors = { error: '#e74c3c', warning: '#f39c12', info: '#3498db', pass: '#27ae60' };
+          return `<div class="issue-row">
+            <span class="issue-severity" style="color:${colors[issue.severity] || '#888'}">${issue.severity}</span>
+            <span class="issue-message">${esc(issue.message)}</span>
+          </div>`;
+        }).join('');
+
+        return `<div class="category-card">
+          <div class="cat-header">${icon} ${esc(label)}</div>
+          ${rows}
+        </div>`;
+      }).join('');
+    }
+
+    // Docx content summary (if a file was provided)
+    const docxContainer = document.getElementById('docx-summary');
+    if (data.docContent) {
+      docxContainer.innerHTML = `<div class="category-card">
+        <div class="cat-header">\uD83D\uDCC4 Docx Content Summary</div>
+        <div style="padding:8px 0;font-size:0.85em;color:#555">
+          <div><strong>Sections:</strong> ${data.docContent.sections}</div>
+          <div><strong>Headings:</strong> ${data.docContent.headings.map(h => '"' + esc(h) + '"').join(', ') || 'None'}</div>
+          <div><strong>Comments:</strong> ${data.docContent.comments}</div>
+          <div><strong>Images:</strong> ${data.docContent.images}</div>
+        </div>
+      </div>`;
+    } else {
+      docxContainer.innerHTML = '';
+    }
+
+    // Screenshot
+    const ssContainer = document.getElementById('screenshot-container');
+    if (data.screenshots && data.screenshots.desktop) {
+      ssContainer.innerHTML = `<div class="screenshot-card">
+        <div class="cat-header">\uD83D\uDCF8 Screenshot</div>
+        <img src="${data.screenshots.desktop}" alt="Page screenshot" onclick="window.open(this.src)">
+      </div>`;
+    } else {
+      ssContainer.innerHTML = '';
+    }
+
+    resultsEl.classList.add('active');
+  }
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('active');
+  }
+
+  function hideError() {
+    errorMsg.classList.remove('active');
+  }
+
+  function esc(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+</script>
+
+</body>
+</html>

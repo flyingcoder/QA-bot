@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx playwright:*)",
+      "Bash(node -e \"const r = require\\('./reports/qa-report-2026-04-04T18-36-39-172Z.json'\\); console.log\\('Pages:', r.results.length\\); r.results.forEach\\(p => { const issues = p.checks.flatMap\\(c => c.issues\\); console.log\\(p.overallStatus.toUpperCase\\(\\), p.title, '- errors:', issues.filter\\(i=>i.severity==='error'\\).length, 'warnings:', issues.filter\\(i=>i.severity==='warning'\\).length\\); }\\);\")",
+      "Bash(node src/index.js)",
+      "Bash(start \"\" \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\work\\\\QA bot\\\\reports\\\\qa-report-2026-04-04T18-50-45-093Z.html\")",
+      "Bash(node -e ':*)",
+      "Bash(start \"\" \"C:\\\\Users\\\\ASUS\\\\Desktop\\\\work\\\\QA bot\\\\reports\\\\qa-report-2026-04-04T23-59-28-551Z.html\")"
+    ]
+  }
+}

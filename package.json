@@ -1,0 +1,21 @@
+{
+  "name": "wordpress-qa-bot",
+  "version": "1.0.0",
+  "description": "QA Bot for testing published WordPress pages using Playwright",
+  "main": "src/index.js",
+  "scripts": {
+    "qa": "node src/index.js",
+    "qa:headed": "node src/index.js --headed",
+    "qa:page": "node src/page-qa-cli.js",
+    "qa:page:headed": "node src/page-qa-cli.js --headed",
+    "qa:web": "node src/server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.2",
+    "busboy": "^1.6.0",
+    "chalk": "^4.1.2",
+    "jszip": "^3.10.1",
+    "ora": "^5.4.1",
+    "playwright": "^1.44.0"
+  }
+}
